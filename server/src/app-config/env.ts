@@ -38,6 +38,8 @@ export const SECRET_ENV_KEYS: ReadonlySet<string> = new Set([
   'TREK_DB_URL',
   'MAIL_INGEST_IMAP_PASS',
   'MAIL_INGEST_WEBHOOK_SECRET',
+  'AWS_ACCESS_KEY_ID',
+  'AWS_SECRET_ACCESS_KEY',
 ]);
 
 /** How a variable's value appears in the boot report. */
