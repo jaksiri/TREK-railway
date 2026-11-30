@@ -422,7 +422,14 @@ export class ReservationsMcp {
       ? { place_id, start_day_id, end_day_id, check_in: check_in || undefined, check_out: check_out || undefined, confirmation: confirmation_number || undefined }
       : undefined;
 
-    const metadata = price != null ? { price: String(price) } : undefined;
+    // The booking card and form read a hotel's times from metadata, not from the
+    // stay, and saving the form writes them back to the stay. Without them here an
+    // MCP-created hotel shows no times and its first save in the app clears the stay's.
+    const hotelTimes = type === 'hotel'
+      ? { ...(check_in ? { check_in_time: check_in } : {}), ...(check_out ? { check_out_time: check_out } : {}) }
+      : {};
+    const meta = { ...(price != null ? { price: String(price) } : {}), ...hotelTimes };
+    const metadata = Object.keys(meta).length > 0 ? meta : undefined;
     const sameFare = await this.writes.bookingWithSameFare(tripId, confirmation_number, price);
 
     // The booking and its linked cost are one write, the same use case REST runs.

@@ -142,6 +142,37 @@ describe('Tool: create_reservation', () => {
     });
   });
 
+  it('puts the times of a hotel in its metadata, where the booking card and form read them', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const day1 = await makeDay(orm, trip.id, { day_number: 1 });
+    const day2 = await makeDay(orm, trip.id, { day_number: 2 });
+    const hotel = await makePlace(orm, trip.id, { name: 'Grand Hotel' });
+
+    await withHarness(user.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'create_reservation',
+        arguments: {
+          tripId: trip.id,
+          title: 'Grand Hotel Stay',
+          type: 'hotel',
+          place_id: hotel.id,
+          start_day_id: day1.id,
+          end_day_id: day2.id,
+          check_in: '15:00',
+          check_out: '12:00',
+          price: 664.46,
+        },
+      });
+      const data = parseToolResult(result) as { reservation: { metadata: string } };
+      expect(JSON.parse(data.reservation.metadata)).toEqual({
+        price: '664.46',
+        check_in_time: '15:00',
+        check_out_time: '12:00',
+      });
+    });
+  });
+
   it('validates day_id belongs to trip', async () => {
     const { user } = await makeUser(orm);
     const trip1 = await makeTrip(orm, user.id);
