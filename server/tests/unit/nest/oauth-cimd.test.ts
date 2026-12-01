@@ -93,6 +93,14 @@ describe('toCimdClient', () => {
     });
   });
 
+  it('CIMD-DOC-004: accepts a document that prefers another method but supports none (ChatGPT)', () => {
+    const body = doc({
+      token_endpoint_auth_method: 'private_key_jwt',
+      token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
+    });
+    expect(toCimdClient(url, body)?.clientId).toBe(CLIENT_ID);
+  });
+
   it('CIMD-DOC-002: no scope means the safe default set, unknown scopes are dropped, no name means the host', () => {
     const client = toCimdClient(url, doc({ scope: undefined, client_name: undefined }));
     expect(client?.scopes).toEqual(DEFAULT_CLIENT_SCOPES);
@@ -104,6 +112,13 @@ describe('toCimdClient', () => {
     ['a client_id of another URL', doc({ client_id: 'https://evil.example/meta' })],
     ['a client secret', doc({ client_secret: 's3cret' })],
     ['a confidential auth method', doc({ token_endpoint_auth_method: 'client_secret_post' })],
+    [
+      'a confidential method without none in its supported list',
+      doc({
+        token_endpoint_auth_method: 'private_key_jwt',
+        token_endpoint_auth_methods_supported: ['private_key_jwt'],
+      }),
+    ],
     ['a script redirect URI', doc({ redirect_uris: ['javascript:alert(1)'] })],
     ['plain http to a remote host', doc({ redirect_uris: ['http://claude.ai/cb'] })],
     ['no redirect URIs', doc({ redirect_uris: [] })],

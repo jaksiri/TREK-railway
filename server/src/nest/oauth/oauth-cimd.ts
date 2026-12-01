@@ -43,8 +43,11 @@ const cimdDocumentSchema = z.object({
   client_id: z.string(),
   client_name: z.string().trim().min(1).max(100).optional(),
   redirect_uris: z.array(z.string().max(2048)).min(1).max(10),
-  // A metadata document cannot carry a secret, so only public clients qualify.
-  token_endpoint_auth_method: z.literal('none').optional(),
+  // A metadata document cannot carry a secret, so only public clients qualify:
+  // either 'none' is its method, or it lists 'none' among the ones it supports
+  // (ChatGPT prefers private_key_jwt but supports 'none').
+  token_endpoint_auth_method: z.string().max(100).optional(),
+  token_endpoint_auth_methods_supported: z.array(z.string().max(100)).max(20).optional(),
   client_secret: z.never().optional(),
   client_secret_expires_at: z.never().optional(),
   scope: z.string().max(4096).optional(),
@@ -82,6 +85,9 @@ export function toCimdClient(url: URL, body: unknown): CimdClient | null {
   const parsed = cimdDocumentSchema.safeParse(body);
   if (!parsed.success) return reject(url, parsed.error.issues[0]?.message ?? 'invalid document');
   const doc = parsed.data;
+  const method = doc.token_endpoint_auth_method ?? 'none';
+  if (method !== 'none' && !doc.token_endpoint_auth_methods_supported?.includes('none'))
+    return reject(url, `token endpoint auth method not supported: ${method}`);
   if (doc.client_id !== url.href) return reject(url, 'client_id does not match the document URL');
   const badUri = doc.redirect_uris.find((uri) => classifyRedirectUri(uri) !== 'ok');
   if (badUri !== undefined) return reject(url, `redirect URI not allowed: ${badUri}`);
